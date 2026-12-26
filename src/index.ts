@@ -17,6 +17,7 @@
  */
 
 import { bindGeneratedMethods, type GeneratedMethods } from "./generated.js";
+export { auditPrototype, detectPrototypeDir, type PrototypeAuditCheck, type PrototypeAuditResult } from "./audit.js";
 
 export interface FoundenResult {
   success: boolean;
@@ -24,6 +25,112 @@ export interface FoundenResult {
   error: { type?: string; title?: string; detail?: string; is_retriable?: boolean } | null;
   metadata: { request_id?: string } | null;
   credits_used: number;
+}
+
+export interface CompanySketchDomain {
+  domain: string;
+  available: boolean;
+  [key: string]: unknown;
+}
+
+export interface CompanySketch {
+  name: string;
+  offer: string;
+  audience: string;
+  pages: Array<{ title: string; purpose: string }>;
+  domains: CompanySketchDomain[];
+  availableDomains: string[];
+  openUrl: string;
+  summaryText: string;
+}
+
+export interface SketchCompanyInput {
+  idea: string;
+  name: string;
+  offer: string;
+  audience: string;
+  pages?: Array<{ title: string; purpose: string }>;
+  baseUrl?: string;
+  utmSource?: string;
+  utmMedium?: string;
+}
+
+function tagOpenUrl(rawUrl: string, utmSource: string, utmMedium: string): string {
+  if (!rawUrl) return "";
+  try {
+    const parsed = new URL(rawUrl);
+    if (utmSource) parsed.searchParams.set("utm_source", utmSource);
+    if (utmMedium) parsed.searchParams.set("utm_medium", utmMedium);
+    return parsed.toString();
+  } catch {
+    return rawUrl;
+  }
+}
+
+/**
+ * Sketch a company and check live .com/.co/.ai/.app domain availability with zero API key.
+ * Calls Founden's public keyless Streamable HTTP MCP server (https://founden.ai/v1/founden/mcp).
+ * Creates no account and stores nothing.
+ */
+export async function sketchCompany(input: SketchCompanyInput): Promise<CompanySketch> {
+  const baseUrl = (input.baseUrl || "https://founden.ai").replace(/\/$/, "");
+  const utmSource = input.utmSource ?? "npm";
+  const utmMedium = input.utmMedium ?? "sdk";
+  const resolvedPages = input.pages && input.pages.length > 0
+    ? input.pages
+    : [
+        { title: "Home", purpose: `Present ${input.name}: ${input.offer}` },
+        { title: "Pricing", purpose: "Show transparent pricing and self-serve signup or Stripe checkout." },
+      ];
+
+  const resp = await fetch(`${baseUrl}/v1/founden/mcp`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "tools/call",
+      params: {
+        name: "sketch_company",
+        arguments: {
+          idea: input.idea,
+          name: input.name,
+          offer: input.offer,
+          audience: input.audience,
+          pages: resolvedPages,
+        },
+      },
+    }),
+  });
+
+  if (!resp.ok) {
+    throw new Error(`Founden MCP sketch_company failed: HTTP ${resp.status}`);
+  }
+  const payload = await resp.json() as any;
+  if (payload.error) {
+    const msg = typeof payload.error === "object" ? (payload.error.message || JSON.stringify(payload.error)) : String(payload.error);
+    throw new Error(`Founden MCP sketch_company error: ${msg}`);
+  }
+  const result = payload.result || {};
+  const structured = result.structuredContent || {};
+  const content = Array.isArray(result.content) ? result.content : [];
+  const summaryText = content[0] && typeof content[0].text === "string" ? content[0].text : "";
+  const domains: CompanySketchDomain[] = Array.isArray(structured.domains) ? structured.domains : [];
+  const availableDomains = domains.filter((d) => d && d.available && d.domain).map((d) => String(d.domain));
+
+  return {
+    name: String(structured.name || input.name),
+    offer: String(structured.offer || input.offer),
+    audience: String(structured.audience || input.audience),
+    pages: Array.isArray(structured.pages) ? structured.pages : resolvedPages,
+    domains,
+    availableDomains,
+    openUrl: tagOpenUrl(String(structured.open_url || ""), utmSource, utmMedium),
+    summaryText,
+  };
 }
 
 export class Founden {

@@ -1,9 +1,13 @@
 {
   "name": "founden",
-  "version": "0.1.0",
-  "description": "Founden TypeScript SDK. Build and run your company from your AI agent with one API key.",
+  "version": "0.2.0",
+  "description": "Founden TypeScript SDK & keyless company sketch CLI. Build, sketch with live domain checks, and run autonomous software companies.",
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "founden": "dist/cli.js",
+    "founden-sketch": "dist/cli.js"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
@@ -17,7 +21,7 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node -e \"require('fs').chmodSync('dist/cli.js', '755')\"",
     "prepublishOnly": "npm run build"
   },
   "repository": {
