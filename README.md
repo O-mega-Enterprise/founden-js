@@ -88,7 +88,7 @@ Every API call returns a `FoundenResult` (`success`, `data`, `error`, `metadata`
 
 - **Free account & preview:** Create your account, preview your drafted homepage, and check live domain availability free (no card required to preview).
 - **Pro:** **$9 first month** (1,000 cloud credits), then **$29/mo** (2,000 cloud / 20,000 desktop credits per month) or **$278/yr (Save 20%)**. Includes API builds, custom domains, model selection, and badge removal. Cancel anytime.
-- **One-Time Pack:** **$19 once** for 1,000 cloud credits (never expire, no monthly subscription).
+- **One-Time Pack:** **$19 once** for 1,000 cloud credits (valid for 12 months, no monthly subscription).
 - **Max:** **$99/mo** ($950/yr, Save 20%): 8,000 cloud / 80,000 desktop credits per month.
 - **Team:** **$249/mo** ($2,390/yr, Save 20%): 24,000 cloud / 240,000 desktop credits per month, up to 4 teammates, and pay by invoice.
 
